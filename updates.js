@@ -37,7 +37,8 @@ function restore(){
 }
 async function apply(manual=false){
  if(!latest||blocked())return false;
- if(!canReload()&&(!manual||!window.confirm('Ai o înregistrare deschisă sau modificări nesalvate. Actualizezi și renunți la ele?')))return false;
+ const discardDraft=!canReload();
+ if(discardDraft&&(!manual||!window.confirm('Ai o înregistrare deschisă sau modificări nesalvate. Actualizezi și renunți la ele?')))return false;
  updating=true;paint('Se pregătește actualizarea…');
  for(const b of document.querySelectorAll('[data-app-update]'))b.disabled=true;
  try{
@@ -46,7 +47,9 @@ async function apply(manual=false){
   if(!response.ok)throw Error();
   const html=await response.text(),version=html.match(/<meta name="mypet-version" content="(\d+\.\d+\.\d+)">/)?.[1];
   if(!version||!newer(version,current))throw Error();
-  await navigator.serviceWorker?.getRegistration('./').then(r=>r?.update()).catch(()=>{});
+  if(busy||invitationMode||!!location.hash||document.querySelector('dialog[open]')||
+     (!discardDraft&&(dirty()||!document.querySelector('#recordEditor').hidden)))throw Error();
+  navigator.serviceWorker?.getRegistration('./').then(r=>r?.update()).catch(()=>{});
   remember();location.replace(url.href);return true;
  }catch{updating=false;paint('Actualizarea nu a reușit. Verifică conexiunea și reîncearcă.');for(const b of document.querySelectorAll('[data-app-update]'))b.disabled=false;return false}
 }
@@ -66,7 +69,7 @@ async function check({automatic=false,force=false}={}){
 async function refresh(){
  if(blocked()||dirty()||!document.querySelector('#recordEditor').hidden)return false;
  if(await check({automatic:true,force:true}))return 'updating';
- if(!user)return false;
+ if(latest||!user)return false;
  return await load({quiet:true});
 }
 document.querySelector('#checkUpdate').onclick=()=>check({force:true});

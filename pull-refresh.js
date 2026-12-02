@@ -19,7 +19,7 @@ function show(state,text){indicator.dataset.state=state;label.textContent=text;i
 function nested(target){for(let el=target;el&&el!==document.body;el=el.parentElement){if(el.scrollHeight>el.clientHeight+2&&/auto|scroll/.test(getComputedStyle(el).overflowY))return true}return false}
 document.addEventListener('touchstart',e=>{
  reset();if(blocked()||!atTop()||e.touches.length!==1||(window.visualViewport?.scale||1)>1)return;
- if(e.target.closest?.('header,nav,button,a,input,textarea,select,form,dialog,[contenteditable]')||nested(e.target))return;
+ if(e.target.closest?.('nav,button,a,input,textarea,select,form,dialog,[contenteditable]')||nested(e.target))return;
  const t=e.touches[0];start={x:t.clientX,y:t.clientY};
 },{passive:true});
 document.addEventListener('touchmove',e=>{

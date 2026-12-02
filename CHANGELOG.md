@@ -1,3 +1,9 @@
+## v1.8.0
+
+- Tragerea în jos pornește și de pe zona liberă a antetului și instalează versiunea disponibilă. Dacă instalarea eșuează, gestul afișează eroarea.
+
+- Confirmare pentru vaccinuri și deparazitări apropiate sau restante. Confirmarea adaugă administrarea în istoric și închide termenul anterior.
+
 ## v1.7.0
 
 - Refresh discret, sub header, fără reîncărcarea paginii când se schimbă doar datele.

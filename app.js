@@ -15,7 +15,7 @@ const navigationObserver=new MutationObserver(syncNavigation);
 for(const panel of [loginPanel,document.querySelector('#settingsPanel')])navigationObserver.observe(panel,{attributes:true,attributeFilter:['hidden']});
 function rememberedCategory(){try{const c=localStorage.getItem('mypet-selected-category');return categories.includes(c)?c:categories[0]}catch{return categories[0]}}
 function rememberCategory(){try{localStorage.setItem('mypet-selected-category',selected)}catch{}}
-let selected=rememberedCategory(),records=[],editingId=null,pendingId=null,busy=false,user=null,loadSequence=0;
+let selected=rememberedCategory(),records=[],editingId=null,pendingId=null,completionRecord=null,busy=false,user=null,loadSequence=0;
 function message(s,error=false){statusEl.textContent=s;statusEl.classList.toggle('error',error)}
 function today(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Bucharest'}).format(new Date())}
 function formatDate(s){return s?s.split('-').reverse().join('.'):''}
@@ -33,9 +33,30 @@ form.elements.date.value=today();
 const nav=document.querySelector('.tabs');
 categories.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=labels[i];b.onclick=()=>{if(busy)return;cancelEdit();selected=c;rememberCategory();setCategory();render()};nav.append(b)});
 function setCategory(){const weight=selected==='Greutate';nav.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(categories[i]===selected)));document.querySelectorAll('.treatment').forEach(el=>{el.hidden=weight;el.querySelector('input').disabled=weight});document.querySelectorAll('.weight-excluded').forEach(el=>{el.hidden=weight;el.querySelector('input,textarea').disabled=weight});document.querySelector('#weightField').hidden=!weight;form.elements.weight.disabled=!weight;form.elements.weight.required=weight;form.elements.product.required=!weight;document.querySelector('#categoryLabel').textContent=labels[categories.indexOf(selected)]}
-function cancelEdit(){editingId=null;pendingId=null;form.reset();form.elements.date.value=today();document.querySelector('#formTitle').textContent='Adaugă o înregistrare';save.textContent='Salvează';document.querySelector('#recordEditor').hidden=true}
-async function startEdit(r){if(busy||!await authorizeEdit())return;document.querySelector('#recordEditor').hidden=false;editingId=r.id;pendingId=null;['date','product','weight','vet','notes'].forEach(n=>form.elements[n].value=r[n]??'');form.elements.nextDate.value=r.next_date||'';document.querySelector('#formTitle').textContent='Modifică înregistrarea';message('');form.scrollIntoView({behavior:'smooth',block:'start'})}
-function render(){document.querySelector('.history-head').classList.toggle('weight-heading',selected==='Greutate');refreshNotices();window.updateMyPetBadge?.();const list=document.querySelector('#history');list.replaceChildren();list.classList.toggle('weight-history',selected==='Greutate');const rows=records.filter(r=>r.category===selected&&r.pet_id===activePet);if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent='Încă nu ai înregistrări în această categorie.';list.append(p)}if(selected==='Greutate'&&rows.length){renderWeight(rows,list);return}rows.forEach(r=>{const article=document.createElement('article');article.className='entry'+(needsAttention(r)?' due-entry':'');const date=document.createElement('time');date.textContent=formatDate(r.date);const title=document.createElement('strong');title.textContent=r.category==='Greutate'?String(r.weight).replace('.',',')+' kg':r.product;const content=document.createElement('div');content.className='entry-content';const administered=document.createElement('p');administered.className='admin-date';administered.textContent='Administrat la: '+formatDate(r.date);content.append(administered);if(needsAttention(r))content.append(attentionLabel(r));[r.next_date?'Următoarea administrare: '+formatDate(r.next_date):'',r.vet,r.notes].filter(Boolean).forEach(s=>{const p=document.createElement('p');p.textContent=s;content.append(p)});const b=weightIcon('Modifică înregistrarea din '+formatDate(r.date),'<path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/>');b.onclick=()=>startEdit(r);const actions=document.createElement('div');actions.className='entry-actions weight-actions';const remove=weightIcon('Șterge înregistrarea din '+formatDate(r.date),'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>');remove.classList.add('weight-delete');remove.onclick=()=>deleteRecord(r);actions.append(b,remove);const header=document.createElement('div');header.className='event-top';header.append(title,actions);article.append(header,content);list.append(article)})}
+function cancelEdit(){editingId=null;pendingId=null;completionRecord=null;form.reset();form.elements.date.value=today();document.querySelector('#formTitle').textContent='Adaugă o înregistrare';save.textContent='Salvează';document.querySelector('#recordEditor').hidden=true}
+async function startEdit(r){if(busy||!await authorizeEdit())return;document.querySelector('#recordEditor').hidden=false;editingId=r.id;pendingId=null;completionRecord=null;['date','product','weight','vet','notes'].forEach(n=>form.elements[n].value=r[n]??'');form.elements.nextDate.value=r.next_date||'';document.querySelector('#formTitle').textContent='Modifică înregistrarea';message('');form.scrollIntoView({behavior:'smooth',block:'start'})}
+async function startCompletion(record){
+ if(busy||!await authorizeEdit()||busy||record.pet_id!==activePet||record.category!==selected)return;
+ cancelEdit();
+ completionRecord=record;
+ form.elements.product.value=record.product;
+ document.querySelector('#formTitle').textContent='Marchează ca administrat';
+ save.textContent='Confirmă administrarea';
+ document.querySelector('#recordEditor').hidden=false;
+ message('');
+ form.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function render(){document.querySelector('.history-head').classList.toggle('weight-heading',selected==='Greutate');refreshNotices();window.updateMyPetBadge?.();const list=document.querySelector('#history');list.replaceChildren();list.classList.toggle('weight-history',selected==='Greutate');const rows=records.filter(r=>r.category===selected&&r.pet_id===activePet);if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent='Încă nu ai înregistrări în această categorie.';list.append(p)}if(selected==='Greutate'&&rows.length){renderWeight(rows,list);return}rows.forEach(r=>{const article=document.createElement('article');article.className='entry'+(needsAttention(r)?' due-entry':'');const date=document.createElement('time');date.textContent=formatDate(r.date);const title=document.createElement('strong');title.textContent=r.category==='Greutate'?String(r.weight).replace('.',',')+' kg':r.product;const content=document.createElement('div');content.className='entry-content';const administered=document.createElement('p');administered.className='admin-date';administered.textContent='Administrat la: '+formatDate(r.date);content.append(administered);if(needsAttention(r))content.append(attentionLabel(r));[r.next_date?'Următoarea administrare: '+formatDate(r.next_date):'',r.vet,r.notes].filter(Boolean).forEach(s=>{const p=document.createElement('p');p.textContent=s;content.append(p)});const b=weightIcon('Modifică înregistrarea din '+formatDate(r.date),'<path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/>');b.onclick=()=>startEdit(r);const actions=document.createElement('div');actions.className='entry-actions weight-actions';const remove=weightIcon('Șterge înregistrarea din '+formatDate(r.date),'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>');remove.classList.add('weight-delete');remove.onclick=()=>deleteRecord(r);actions.append(b,remove);const header=document.createElement('div');header.className='event-top';header.append(title,actions);article.append(header,content);
+ if(canComplete(r)){
+  const complete=document.createElement('button');
+  complete.type='button';
+  complete.className='complete-treatment';
+  complete.textContent='Marchează ca administrat';
+  complete.disabled=busy;
+  complete.onclick=()=>startCompletion(r);
+  article.append(complete);
+ }
+ list.append(article)})}
 async function deleteRecord(record){
  if(busy||!user)return;
  const description=record.category==='Greutate'?String(record.weight).replace('.',',')+' kg':record.product;
@@ -61,15 +82,20 @@ async function load({quiet=false}={}){if(!user||busy||invitationMode)return fals
  }catch(e){if(seq===loadSequence){if(e.accessDenied){pets=[];records=[];activePet=null;renderPets();render();appPanel.hidden=true;document.querySelector('#settingsPanel').hidden=true;loginPanel.hidden=false;document.querySelector('#loginStatus').textContent=e.message;}else petMessage('Datele nu au putut fi încărcate. Reîncarcă pagina pentru a reîncerca.',true)}}finally{setBusy(false)}return false}
 
 form.addEventListener('input',()=>pendingId=null);
-form.addEventListener('submit',async e=>{e.preventDefault();if(!user||!activePet||busy||!form.reportValidity())return;const values=Object.fromEntries(new FormData(form)),weight=selected==='Greutate';if(!weight&&values.nextDate&&values.nextDate<values.date){message('Următoarea administrare nu poate fi înaintea datei înregistrării.',true);return}if(!weight&&!values.product.trim()){message('Completează produsul.',true);return}pendingId=pendingId||crypto.randomUUID();const id=editingId||pendingId,wasEdit=!!editingId;
+form.addEventListener('submit',async e=>{e.preventDefault();if(!user||!activePet||busy||!form.reportValidity())return;const values=Object.fromEntries(new FormData(form)),weight=selected==='Greutate';if(!weight&&values.nextDate&&values.nextDate<values.date){message('Următoarea administrare nu poate fi înaintea datei înregistrării.',true);return}if(completionRecord&&values.date>today()){message('Data administrării nu poate fi în viitor.',true);return}if(!weight&&!values.product.trim()){message('Completează produsul.',true);return}pendingId=pendingId||crypto.randomUUID();const id=editingId||pendingId,wasEdit=!!editingId,source=completionRecord;
  const payload={pet_id:activePet,category:selected,date:values.date,product:weight?'':values.product.trim(),next_date:weight?null:values.nextDate||null,weight:weight?Number(values.weight):null,vet:weight?(records.find(r=>r.id===editingId)?.vet||''):values.vet.trim(),notes:weight?(records.find(r=>r.id===editingId)?.notes||''):values.notes.trim()};
  if(!await authorizeEdit())return;setBusy(true);message('Se salvează…');try{
   let result;
-  if(wasEdit)result=await client.from('health_records').update(payload).eq('id',id).eq('user_id',user.id).select().single();
+  if(source)result=await client.rpc('mypet_complete_treatment',{
+   source_id:source.id, expected_due:source.next_date, new_id:id, administered_on:payload.date,
+   treatment_product:payload.product, next_due:payload.next_date, treatment_vet:payload.vet, treatment_notes:payload.notes
+  }).single();
+  else if(wasEdit)result=await client.from('health_records').update(payload).eq('id',id).eq('user_id',user.id).select().single();
   else {result=await client.from('health_records').insert({...payload,id,user_id:user.id}).select().single();
    if(result.error?.code==='23505')result=await client.from('health_records').select('*').eq('id',id).eq('user_id',user.id).single();}
   if(result.error)throw result.error;
-  records=records.filter(r=>r.id!==id);records.push(result.data);records.sort((a,b)=>b.date.localeCompare(a.date)||b.created_at.localeCompare(a.created_at));cancelEdit();message(wasEdit?'Modificările au fost salvate.':'Înregistrarea a fost salvată.');
+  if(source)records=records.map(r=>r.id===source.id?{...r,next_date:null}:r);
+  records=records.filter(r=>r.id!==id);records.push(result.data);records.sort((a,b)=>b.date.localeCompare(a.date)||b.created_at.localeCompare(a.created_at));cancelEdit();message(source?'Administrarea a fost înregistrată.':wasEdit?'Modificările au fost salvate.':'Înregistrarea a fost salvată.');
  }catch(e){message(navigator.onLine?'Salvarea nu a fost confirmată. Câmpurile au fost păstrate; poți reîncerca.':'Nu ai conexiune la internet. Câmpurile au fost păstrate; reconectează-te și reîncearcă.',true)}finally{setBusy(false)}});
 loginForm.addEventListener('submit',async e=>{e.preventDefault();const button=document.querySelector('#loginButton'),msg=document.querySelector('#loginStatus');button.disabled=true;msg.textContent='Se verifică datele…';try{const {error}=await client.auth.signInWithPassword({email:loginForm.elements.email.value.trim(),password:loginForm.elements.password.value});if(error)throw error;loginForm.elements.password.value='';msg.textContent='';await load()}catch(e){msg.textContent=navigator.onLine?'Autentificarea nu a reușit. Verifică e-mailul și parola și încearcă din nou.':'Nu ai conexiune la internet.'}finally{button.disabled=false}});
 document.querySelector('#logout').onclick=async()=>{if(busy)return;document.querySelector('#logout').disabled=true;const {error}=await client.auth.signOut({scope:'local'});document.querySelector('#logout').disabled=false;if(error)message('Deconectarea nu a reușit. Încearcă din nou.',true)};
@@ -141,6 +167,10 @@ function weightIcon(label,path){const b=document.createElement('button');b.type=
 function renderWeight(rows,list){rows.forEach(r=>{const row=document.createElement('article');row.className='weight-row';const main=document.createElement('div');main.className='weight-main';const value=weightText('strong',String(r.weight).replace('.',','));value.append(weightText('span',' kg'));main.append(value,weightText('time',formatDate(r.date)));const actions=document.createElement('div');actions.className='weight-actions';const edit=weightIcon('Modifică înregistrarea din '+formatDate(r.date),'<path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/>');edit.onclick=()=>startEdit(r);const del=weightIcon('Șterge înregistrarea din '+formatDate(r.date),'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>');del.classList.add('weight-delete');del.onclick=()=>deleteRecord(r);actions.append(edit,del);row.append(main,actions);list.append(row)})}
 
 function daysUntil(record){if(!record.next_date||record.category==='Greutate')return null;return Math.round((Date.parse(record.next_date+'T00:00:00Z')-Date.parse(today()+'T00:00:00Z'))/86400000)}
+function canComplete(record){
+ const days=daysUntil(record);
+ return days!==null&&days<=7;
+}
 function needsAttention(record){const days=daysUntil(record);return days!==null&&days>=0&&days<=7}
 function attentionLabel(record){const days=daysUntil(record),el=document.createElement('span');el.className='due-label';el.textContent=days<0?'Termen depășit':days===0?'Astăzi':days===1?'Mâine':'În '+days+' zile';return el}
 function refreshNotices(){nav.querySelectorAll('button').forEach((button,i)=>{button.querySelector('.category-alert')?.remove();const count=records.filter(r=>r.pet_id===activePet&&r.category===categories[i]&&needsAttention(r)).length;button.setAttribute('aria-label',labels[i]+(count?' · '+count+' administrări care necesită atenție':''));if(count){const dot=document.createElement('span');dot.className='category-alert';dot.setAttribute('aria-hidden','true');button.append(dot)}})}
