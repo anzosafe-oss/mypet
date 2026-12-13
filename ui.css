@@ -63,3 +63,16 @@ body.night{--w:#22342e;--g:#abe5cb;--m:#c1cfc7;--green:#abe5cb;--ink:#f2faf6;--m
 #picker #addDog{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 18px;font-size:16px}
 #picker #addDog svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .night #picker{background:#22342e}
+
+#dogTitle{outline:none}
+#dogDialog .close{background:transparent;border:0;box-shadow:none;border-radius:0;min-width:44px;min-height:44px}
+#dogDialog .close:focus{outline:none}
+#dogDialog .close:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.pictureField{font-size:14px;font-weight:600}
+#choosePhoto{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:500;margin:8px 0 0}
+#picture,#photoMsg:empty{display:none}
+#dogForm .cropbox{margin-bottom:0}
+#dogForm .cropbox .top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;margin:10px 0 0}
+#dogForm .cropbox button{margin:0;padding:12px 3px;min-height:44px}
+#dogForm #forget{margin:10px 0 0;min-height:44px}
+#profile dt{flex-shrink:0}
