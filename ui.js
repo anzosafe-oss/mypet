@@ -91,10 +91,12 @@ function storage(key,value){
   }
  })
 }
-$('#dogForm').insertAdjacentHTML('afterbegin','<label>Fotografie pe acest dispozitiv<input type="file" id="picture" accept="image/*"></label>'+controls+'<button type="button" id="forget">Elimină fotografia</button><small id="photoMsg"></small>')
+$('#dogForm').insertAdjacentHTML('afterbegin','<div class="pictureField">Fotografie pe acest dispozitiv<button type="button" id="choosePhoto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><span>Alege fotografia</span></button><input type="file" id="picture" accept="image/*" hidden></div>'+controls+'<button type="button" id="forget">Elimină fotografia</button><small id="photoMsg"></small>')
 const box=$('.cropbox'),cv=box.querySelector('canvas'),range=box.querySelector('input'),file=$('#picture'),submit=$('#dogForm .primary')
 function sync(){range.value=editor.state().z}
+$('#choosePhoto').onclick=()=>{if(!file.disabled){file.value='';file.click()}}
 function init(data){
+ $('#choosePhoto span').textContent=data?'Schimbă fotografia':'Alege fotografia'
  pendingPhoto=data;box.hidden=$('#forget').hidden=!data
  if(data){editor=frame(cv,data.photo,data.crop);sync()}
 }
