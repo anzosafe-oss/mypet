@@ -27,8 +27,8 @@ function calculateAge(birth,current){
  const end=new Date(Date.UTC(current.year,current.month-1,current.day));if(anchor(months)>end)months--;
  return {years,months,days:Math.round((end-anchor(months))/86400000)};
 }
-function updateAge(){renderProfile()}
-setInterval(updateAge,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateAge()});
+
+
 form.elements.date.value=today();
 const nav=document.querySelector('.tabs');
 categories.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=labels[i];b.onclick=()=>{if(busy)return;cancelEdit();selected=c;rememberCategory();setCategory();render()};nav.append(b)});
@@ -74,12 +74,35 @@ async function deleteRecord(record){
  }catch(error){message('Ștergerea nu a fost confirmată. Reîncarcă pagina pentru a verifica istoricul. Dacă înregistrarea rămâne, verifică și configurarea permisiunii de ștergere.',true)}
  finally{setBusy(false)}
 }
-function setBusy(value){busy=value;document.querySelectorAll('#dogs button,#addDog,#editDog,#addFirstDog,#dogForm button,#dogForm input,#dogForm select,#confirmDelete button').forEach(el=>el.disabled=value);save.disabled=value||!user;document.querySelector('#logout').disabled=value;document.querySelector('#addRecord').disabled=value;nav.querySelectorAll('button').forEach(b=>b.disabled=value);form.querySelectorAll('input,textarea').forEach(el=>el.readOnly=value);render()}
-async function load({quiet=false}={}){if(!user||busy||invitationMode)return false;const seq=++loadSequence,uid=user.id;setBusy(true);if(!quiet)petMessage('Se încarcă datele…');try{
+function setBusy(value){if(value)++loadSequence;busy=value;document.querySelectorAll('#dogs button,#addDog,#editDog,#addFirstDog,#dogForm button,#dogForm input,#dogForm select,#confirmDelete button').forEach(el=>el.disabled=value);save.disabled=value||!user;document.querySelector('#logout').disabled=value;document.querySelector('#addRecord').disabled=value;nav.querySelectorAll('button').forEach(b=>b.disabled=value);form.querySelectorAll('input,textarea').forEach(el=>el.readOnly=value);render()}
+let syncing=false, lastDay=today();
+function pauseSync(){
+ return document.hidden || !document.querySelector('#recordEditor').hidden ||
+   !!document.querySelector('dialog[open]') || !document.querySelector('#settingsPanel').hidden;
+}
+async function syncData(){
+ if(syncing||!user||busy||invitationMode||pauseSync())return;
+ if(lastDay!==today()){lastDay=today();renderPets();render()}
+ syncing=true;
+ try{await load({background:true})}finally{syncing=false}
+}
+async function load({quiet=false,background=false}={}){
+ if(!user||busy||invitationMode)return false;
+ if(!background)setBusy(true);
+ const seq=++loadSequence,uid=user.id;
+ if(!quiet&&!background)petMessage('Se încarcă datele…');
+ try{
  const visit=await client.rpc('mypet_visit');if(visit.error)throw Object.assign(new Error('Accesul la MyPet nu este activ sau nu poate fi verificat. Contactează administratorul.'),{accessDenied:true});
  const [p,r]=await Promise.all([client.from('pets').select('*').eq('user_id',uid).order('created_at'),client.from('health_records').select('*').eq('user_id',uid).order('date',{ascending:false}).order('created_at',{ascending:false})]);
- if(p.error)throw p.error;if(r.error)throw r.error;if(seq!==loadSequence||user?.id!==uid)return;loginPanel.hidden=true;appPanel.hidden=!document.querySelector('#settingsPanel').hidden;pets=p.data;records=r.data;if(!pets.some(p=>p.id===activePet))activePet=pets[0]?.id||null;renderPets();render();petMessage('');window.MyPetUpdates?.restore();window.syncMyPetPush?.();return true;
- }catch(e){if(seq===loadSequence){if(e.accessDenied){pets=[];records=[];activePet=null;renderPets();render();appPanel.hidden=true;document.querySelector('#settingsPanel').hidden=true;loginPanel.hidden=false;document.querySelector('#loginStatus').textContent=e.message;}else petMessage('Datele nu au putut fi încărcate. Reîncarcă pagina pentru a reîncerca.',true)}}finally{setBusy(false)}return false}
+ if(p.error)throw p.error;if(r.error)throw r.error;if(seq!==loadSequence||user?.id!==uid)return;
+ if(background){
+   if(busy||pauseSync())return false;
+   if(lastDay===today() && JSON.stringify(pets)===JSON.stringify(p.data) &&
+      JSON.stringify(records)===JSON.stringify(r.data))return true;
+ }
+ lastDay=today();
+ loginPanel.hidden=true;appPanel.hidden=!document.querySelector('#settingsPanel').hidden;pets=p.data;records=r.data;if(!pets.some(p=>p.id===activePet))activePet=pets[0]?.id||null;renderPets();render();if(!background){petMessage('');window.MyPetUpdates?.restore();window.syncMyPetPush?.();}return true;
+ }catch(e){if(seq===loadSequence){if(e.accessDenied){pets=[];records=[];activePet=null;renderPets();render();appPanel.hidden=true;document.querySelector('#settingsPanel').hidden=true;loginPanel.hidden=false;document.querySelector('#loginStatus').textContent=e.message;}else if(!background)petMessage('Datele nu au putut fi încărcate. Reîncarcă pagina pentru a reîncerca.',true)}}finally{if(!background)setBusy(false)}return false}
 
 form.addEventListener('input',()=>pendingId=null);
 form.addEventListener('submit',async e=>{e.preventDefault();if(!user||!activePet||busy||!form.reportValidity())return;const values=Object.fromEntries(new FormData(form)),weight=selected==='Greutate';if(!weight&&values.nextDate&&values.nextDate<values.date){message('Următoarea administrare nu poate fi înaintea datei înregistrării.',true);return}if(completionRecord&&values.date>today()){message('Data administrării nu poate fi în viitor.',true);return}if(!weight&&!values.product.trim()){message('Completează produsul.',true);return}pendingId=pendingId||crypto.randomUUID();const id=editingId||pendingId,wasEdit=!!editingId,source=completionRecord;
@@ -137,7 +160,7 @@ document.querySelector('#reauthForm').addEventListener('submit',async e=>{
 document.querySelector('#addRecord').onclick=async()=>{
  if(busy||!await authorizeEdit())return;
  cancelEdit();message('');document.querySelector('#recordEditor').hidden=false;
- 
+
  form.scrollIntoView({behavior:'smooth',block:'start'});
 };
 
@@ -174,8 +197,8 @@ function canComplete(record){
 function needsAttention(record){const days=daysUntil(record);return days!==null&&days>=0&&days<=7}
 function attentionLabel(record){const days=daysUntil(record),el=document.createElement('span');el.className='due-label';el.textContent=days<0?'Termen depășit':days===0?'Astăzi':days===1?'Mâine':'În '+days+' zile';return el}
 function refreshNotices(){nav.querySelectorAll('button').forEach((button,i)=>{button.querySelector('.category-alert')?.remove();const count=records.filter(r=>r.pet_id===activePet&&r.category===categories[i]&&needsAttention(r)).length;button.setAttribute('aria-label',labels[i]+(count?' · '+count+' administrări care necesită atenție':''));if(count){const dot=document.createElement('span');dot.className='category-alert';dot.setAttribute('aria-hidden','true');button.append(dot)}})}
-setInterval(()=>{if(user&&!document.hidden&&!busy)render()},60000);
-document.addEventListener('visibilitychange',()=>{if(user&&!document.hidden&&!busy)load()});
+
+
 
 // Invitation activation never replaces an existing password without an explicit submit.
 document.querySelector('#invitePasswordForm').onsubmit=async event=>{
@@ -187,7 +210,7 @@ document.querySelector('#invitePasswordForm').onsubmit=async event=>{
  }catch{status.textContent='Parola nu a putut fi salvată. Încearcă din nou sau cere retrimiterea invitației.';}finally{button.disabled=false;}
 };
 document.querySelector('#invitePasswordDialog').addEventListener('cancel',event=>event.preventDefault());
-setInterval(()=>{if(user&&!document.hidden&&!busy&&!invitationMode)load();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!busy&&!invitationMode)load();});
+setInterval(syncData,60000);
+document.addEventListener('visibilitychange',syncData);
 
 
