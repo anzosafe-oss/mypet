@@ -52,3 +52,14 @@ body.night{--w:#22342e;--g:#abe5cb;--m:#c1cfc7;--green:#abe5cb;--ink:#f2faf6;--m
 .night :is(.due-entry,.push-controls,.app-update-card,.preferences,.profile-panel,.weight-history){background-color:var(--w)}
 .night #graph .ranges button{color:var(--g)}
 .preferences button svg{max-width:22px}
+
+#settingsPanel>.card+.card{margin-top:16px}
+#picker{background:#fff;max-height:calc(100dvh - 40px);overflow:auto}
+#picker .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+#picker .top h2{margin:0}
+#picker .top button{width:38px;height:38px;min-width:38px;flex:none;padding:0;border-radius:50%;font-size:24px}
+#picker .section-heading{margin:0 0 16px}
+#picker #dogs{gap:10px}
+#picker #addDog{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 18px;font-size:16px}
+#picker #addDog svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.night #picker{background:#22342e}
