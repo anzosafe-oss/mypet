@@ -21,7 +21,7 @@ function paint(text){
 }
 function remember(){
  if(!user)return;
- try{sessionStorage.setItem(resumeKey,JSON.stringify({uid:user.id,pet:activePet,category:selected,settings:!document.querySelector('#settingsPanel').hidden,scroll:window.scrollY,at:Date.now()}))}catch{}
+ try{sessionStorage.setItem(resumeKey,JSON.stringify({uid:user.id,pet:activePet,page:window.petPage?.current(),category:selected,settings:!document.querySelector('#settingsPanel').hidden,scroll:window.scrollY,at:Date.now()}))}catch{}
 }
 function restore(){
  if(!user)return;
@@ -30,7 +30,7 @@ function restore(){
   const view=JSON.parse(raw);if(view.uid!==user.id||Date.now()-view.at>600000)return;
   if(pets.some(p=>p.id===view.pet))activePet=view.pet;
   if(categories.includes(view.category)){selected=view.category;rememberCategory();setCategory()}
-  renderPets();render();
+  window.petPage?.restore(view.page);renderPets();render();
   if(view.settings){appPanel.hidden=true;document.querySelector('#settingsPanel').hidden=false}
   requestAnimationFrame(()=>window.scrollTo({top:Math.max(0,Number(view.scroll)||0),behavior:'instant'}));
  }catch{}
@@ -80,3 +80,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check({aut
 setInterval(()=>{if(!document.hidden)check()},300000);
 paint();check({automatic:true});
 })();
+
