@@ -1,3 +1,8 @@
+## v2.2.0
+
+- Navigare glassy cu cinci taburi rotunjite, indicator animat și contrast adaptat temei.
+- Switch Light/Dark animat în Setări → Preferințe; preferința existentă se păstrează.
+
 ## v1.8.0
 
 - Tragerea în jos pornește și de pe zona liberă a antetului și instalează versiunea disponibilă. Dacă instalarea eșuează, gestul afișează eroarea.
@@ -37,3 +42,4 @@
 - Footer: MyPet v1.0.0.
 
 Înscrierea conturilor noi este dezactivată în configurația Supabase existentă. Conturile trebuie create de administrator până la activarea unui flux de înregistrare.
+

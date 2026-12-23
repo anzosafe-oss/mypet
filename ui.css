@@ -76,3 +76,205 @@ body.night{--w:#22342e;--g:#abe5cb;--m:#c1cfc7;--green:#abe5cb;--ink:#f2faf6;--m
 #dogForm .cropbox button{margin:0;padding:12px 3px;min-height:44px}
 #dogForm #forget{margin:10px 0 0;min-height:44px}
 #profile dt{flex-shrink:0}
+
+/* v2.2.0: approved MyList glass navigation and animated Light/Dark switch. */
+#bottomNav{
+  --nav-slots:5;
+  --nav-padding:5px;
+  --nav-side-inset:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --nav-glass:linear-gradient(168deg,#fbfff1c7,#e5eee0a1 53%,#d7e7d6d9);
+  --nav-fallback:#e7f0e2;
+  --nav-rim:#77958265;
+  --nav-shadow:#1c3e2938;
+  --nav-label:#284934;
+  --nav-active:#172d22;
+  --nav-accent:#285d3b;
+  --nav-selection:linear-gradient(160deg,#c3dea6,#a9cbb5bb 80%);
+  --nav-selection-rim:#648e6c6b;
+  inset:auto auto max(11px,env(safe-area-inset-bottom,0px)) 50%;
+  height:auto;
+  gap:0;
+  justify-content:initial;
+  position:fixed;
+  z-index:30;
+  left:50%;
+  bottom:max(11px,env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  width:min(510px,calc(100% - var(--nav-side-inset) - var(--nav-side-inset)));
+  display:grid;
+  grid-template-columns:repeat(var(--nav-slots),minmax(0,1fr));
+  padding:var(--nav-padding);
+  border:1px solid var(--nav-rim);
+  border-radius:999px;
+  background:var(--nav-fallback);
+  box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 2px #ffffff14,0 10px 32px var(--nav-shadow);
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-theme="dark"] #bottomNav{
+  background:var(--nav-fallback);
+  --nav-glass:linear-gradient(168deg,#57705a91 0%,#2f493c80 49%,#22352ce0 100%);
+  --nav-fallback:#2a4135;
+  --nav-rim:#b7d5be60;
+  --nav-shadow:#030d0780;
+  --nav-label:#dbe8de;
+  --nav-active:#eff5ed;
+  --nav-accent:#c7efa6;
+  --nav-selection:linear-gradient(160deg,#c0e8a34d,#80aa8127 75%);
+  --nav-selection-rim:#d7ffc253;
+}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  #bottomNav,html[data-theme="dark"] #bottomNav{
+    background:var(--nav-glass);
+    -webkit-backdrop-filter:blur(16px) saturate(145%);
+    backdrop-filter:blur(16px) saturate(145%);
+  }
+}
+.bottom-nav-selection{
+  position:absolute;
+  pointer-events:none;
+  inset:var(--nav-padding) auto var(--nav-padding) var(--nav-padding);
+  width:calc((100% - var(--nav-padding) - var(--nav-padding)) / var(--nav-slots));
+  transform:translateX(calc(100% * var(--nav-active-index,0)));
+  border:1px solid var(--nav-selection-rim);
+  border-radius:999px;
+  background:var(--nav-selection);
+  box-shadow:inset 0 1px 1px #ffffff2a;
+  transition:transform 275ms cubic-bezier(.22,.76,.25,1);
+}
+#bottomNav button{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  max-width:none;
+  min-width:0;
+  min-height:calc(72px - 2 * var(--nav-padding) - 2px);
+  padding:4px 1px;
+  border-radius:999px;
+  border:0;
+  box-shadow:none;
+  background:transparent;
+  color:var(--nav-label);
+  font-size:clamp(11px,3.05vw,12px);
+  font-weight:590;
+  line-height:1.15;
+  white-space:nowrap;
+  touch-action:manipulation;
+  transition:color 175ms ease;
+}
+#bottomNav button[aria-pressed=true]{color:var(--nav-active);font-weight:720}
+#bottomNav button[aria-pressed=true] svg{color:var(--nav-accent)}
+#bottomNav button:focus-visible{outline:2px solid var(--nav-accent);outline-offset:-3px}
+
+
+@property --daylight {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+.theme-switch {
+  --daylight: 0;
+  --thumb-size: 34px;
+  --switch-gap: 3px;
+  --switch-radius: 17px;
+  position: relative; flex: none; display: grid; place-items: center;
+  min-height: 44px;
+  transition: --daylight 550ms cubic-bezier(.42, 0, .28, 1);
+}
+:root[data-theme="light"] .theme-switch { --daylight: 1; }
+#theme-toggle {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: pointer; touch-action: manipulation;
+}
+.switch-track {
+  position: relative; isolation: isolate; display: block;
+  width: calc(2 * var(--thumb-size) + 2 * var(--switch-gap));
+  height: calc(var(--thumb-size) + 2 * var(--switch-gap));
+  border-radius: calc(var(--switch-radius) + var(--switch-gap));
+  background: linear-gradient(168deg, #102018, #1d3126);
+  box-shadow: inset 0 1px 5px #06120bba, inset 0 0 0 1px #b7d5be42;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.switch-track::before, .switch-thumb::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  opacity: var(--daylight); pointer-events: none;
+}
+.switch-track::before {
+  background: linear-gradient(168deg, #dce8d9, #edf5e6);
+  border: 1px solid #798f7d;
+  box-shadow: inset 0 1px 4px #285d3b24;
+}
+#theme-toggle:focus-visible + .switch-track { outline: 2px solid var(--green); outline-offset: 3px; }
+.switch-thumb {
+  position: absolute; inset-block-start: var(--switch-gap); inset-inline-start: var(--switch-gap);
+  display: grid; place-items: center; width: var(--thumb-size); height: var(--thumb-size);
+  border-radius: var(--switch-radius); background: linear-gradient(151deg, #496752, #233c2f 76%);
+  box-shadow: inset 0 1px 1px #eaffea45, 0 3px 6px #0a160d57;
+  transform: translateX(calc(var(--thumb-size) * var(--daylight)));
+}
+.switch-thumb::before {
+  background: linear-gradient(150deg, #f8fff0, #bed8b1 95%);
+  box-shadow: inset 0 1px 2px #fff, 0 3px 7px #285d3b29;
+}
+.switch-shine {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+}
+.switch-shine.night {
+  opacity: calc(1 - var(--daylight));
+  background: radial-gradient(ellipse at 9% 85%, #99d3a344, transparent 66%);
+  box-shadow: inset 1px -1px 2px #c7efa6a1, -2px 2px 6px #b1ed9d3d;
+}
+.switch-shine.day {
+  opacity: var(--daylight);
+  background: radial-gradient(ellipse at 88% 32%, #fff8cc85, transparent 58%);
+  box-shadow: inset -1px 1px 2px #fff8d8, 2px 0 6px #dcebc360;
+}
+.switch-icon {
+  --scatter: 0;
+  position: relative; color: var(--green); transform: scale(.55);
+  pointer-events: none; transition: color 250ms ease;
+}
+@supports (opacity: sin(45deg)) {
+  .switch-icon { --scatter: sin(calc(180deg * var(--daylight))); }
+}
+/* Each dot moves from its moon position to its sun position. */
+.switch-icon i {
+  position: absolute; inset: 0 auto auto 0; width: 2.2px; height: 2.2px;
+  border-radius: .45px; background: currentColor;
+  transform: translate(
+    calc(-50% + var(--mx) * (1 - var(--daylight)) + var(--sx) * var(--daylight) + var(--dx) * var(--scatter)),
+    calc(-50% + var(--my) * (1 - var(--daylight)) + var(--sy) * var(--daylight) + var(--dy) * var(--scatter))
+  );
+}
+@media (forced-colors: active) {
+  .switch-track, .switch-thumb { outline: 1px solid ButtonText; }
+  .switch-icon i { background: ButtonText; }
+}
+@media (prefers-reduced-motion:reduce){
+  .theme-switch,.switch-icon{transition:none}
+}
+
+
+
+/* Keep the selection below the buttons; clear the former per-button fill. */
+#bottomNav .bottom-nav-selection{z-index:0;border-radius:999px}
+#bottomNav button{min-height:60px;gap:5px;border-radius:999px;box-shadow:none;background:transparent;color:var(--nav-label);font-weight:590}
+#bottomNav button[aria-pressed=true]{background:transparent;color:var(--nav-active);font-weight:720}
+#bottomNav button[aria-pressed=true] svg{color:var(--nav-accent)}
+#bottomNav button svg{width:23px;height:23px}
+#bottomNav button:focus-visible{outline:2px solid var(--nav-accent);outline-offset:-3px}
+#settingsPanel .preferences{display:block}
+#settingsPanel .preferences h2{margin-bottom:10px}
+#settingsPanel .setting-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:55px}
+.theme-caption{display:grid;gap:3px}
+.theme-caption label{font-size:16px;font-weight:600}
+#theme-mode{color:var(--m);font-size:14px}
+.preferences-actions{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid #879e9033;margin-top:12px;padding-top:12px}
+.theme-switch #theme-toggle{border:0;padding:0;z-index:2}
+.switch-icon{color:#234e46}
+body.night .switch-icon{color:#c7efa6}
+#theme-toggle:focus-visible+.switch-track{outline:2px solid var(--g)}
+@media(max-width:370px){#bottomNav button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#bottomNav .bottom-nav-selection{transition:none}}

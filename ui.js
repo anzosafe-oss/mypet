@@ -138,22 +138,39 @@ picker.querySelector('button').onclick=()=>picker.close()
 $('#switchPet').onclick=()=>{if(!busy)picker.showModal()}
 $('#dogs').addEventListener('click',e=>{if(e.target.closest('button')){picker.close();go(0)}})
 $('#addDog').addEventListener('click',()=>picker.close(),true)
-settings.insertAdjacentHTML('beforeend','<section class="card preferences"><button id="profiles">Profiluri</button><button id="theme"></button></section>')
-$('.preferences').append($('#logout'))
+settings.querySelector('.page-heading').insertAdjacentHTML('afterend','<section class="card preferences"><h2>Preferințe</h2><div class="preferences-actions"><button id="profiles">Profiluri</button></div></section>')
+const preferences=$('.preferences'),themeSwitch=$('#themeSwitchTemplate').content.cloneNode(true)
+preferences.insertBefore(themeSwitch,preferences.querySelector('.preferences-actions'))
+preferences.querySelector('.preferences-actions').append($('#logout'))
 $('#profiles').onclick=()=>picker.showModal()
-function theme(dark){document.body.classList.toggle('night',dark);$('#theme').textContent=dark?'Aspect luminos':'Aspect întunecat'}
-theme(localStorage.getItem('mypet-dark')==='1')
-$('#theme').onclick=()=>{let dark=!document.body.classList.contains('night');theme(dark);localStorage.setItem('mypet-dark',dark?'1':'0')}
+function theme(dark){
+ document.body.classList.toggle('night',dark)
+ document.documentElement.dataset.theme=dark?'dark':'light'
+ $('#theme-toggle').checked=!dark
+ $('#theme-mode').textContent=dark?'Dark':'Light'
+}
+function storedTheme(){try{return localStorage.getItem('mypet-dark')==='1'}catch{return false}}
+theme(storedTheme())
+$('#theme-toggle').addEventListener('change',()=>{
+ const dark=!$('#theme-toggle').checked
+ theme(dark)
+ try{localStorage.setItem('mypet-dark',dark?'1':'0')}catch{}
+})
 const names=['Acasă','Carnet','Adaugă','Istoric','Setări']
 names.forEach((s,i)=>{
  const b=i===4?gear:document.createElement('button')
  b.innerHTML=I(i)+'<span>'+s+'</span>'
  if(i!==4){b.onclick=()=>go(i);bar.insertBefore(b,gear)}
 })
+bar.insertAdjacentHTML('afterbegin','<span class="bottom-nav-selection" aria-hidden="true"></span>')
 const oldSettings=gear.onclick
 gear.onclick=()=>{if(!busy){oldSettings();highlight()}}
 $('#backSettings').addEventListener('click',()=>highlight())
-function highlight(){[...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(!settings.hidden?4:page===5?1:page))))}
+function highlight(){
+ const active=!settings.hidden?4:page===5?1:page
+ bar.style.setProperty('--nav-active-index',String(active))
+ bar.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)))
+}
 $('.profile-panel').insertAdjacentHTML('beforebegin','<div id="home"><div id="cards"></div></div><div id="menu"></div>')
 $('#home').prepend($('.profile-panel'))
 $('.profile-panel').insertAdjacentHTML('afterbegin','<div id="cover">'+I(-1)+'</div>')
@@ -203,3 +220,4 @@ function paint(){
 window.petPage={remove:(uid,id)=>storage(uid+'/' +id,null).catch(()=>{}),paint,photo,storePhoto,get warning(){return warning},plot(i){period=i;plot($('#weightPlot'))},current:()=>page,restore(i){page=[0,1,2,3,5].includes(i)?i:0},reset(){page=0;photoKey='';picker.close();sequence++;init(null)}}
 paint()
 })()
+
