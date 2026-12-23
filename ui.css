@@ -279,3 +279,7 @@ body.night .switch-icon{color:#c7efa6}
 #theme-toggle:focus-visible+.switch-track{outline:2px solid var(--g)}
 @media(max-width:370px){#bottomNav button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#bottomNav .bottom-nav-selection{transition:none}}
+/* Keep the system-theme label and its compact checkbox on one line. */
+#settingsPanel .system-theme-row{gap:8px;flex-wrap:nowrap}
+#settingsPanel .system-theme-row span{white-space:nowrap;min-width:0;font-size:clamp(12px,4vw,14px)}
+#settingsPanel #theme-system{appearance:auto;-webkit-appearance:checkbox;width:20px;height:20px;min-width:20px;flex:0 0 20px;margin:0;padding:0;accent-color:var(--g)}

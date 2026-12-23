@@ -150,11 +150,25 @@ function theme(dark){
  $('#theme-mode').textContent=dark?'Dark':'Light'
 }
 function storedTheme(){try{return localStorage.getItem('mypet-dark')==='1'}catch{return false}}
-theme(storedTheme())
+function storedFollowTheme(){try{return localStorage.getItem('mypet-follow-system')==='1'}catch{return false}}
+function storeTheme(key,value){try{localStorage.setItem(key,value?'1':'0')}catch{}}
+const systemTheme=$('#theme-system'),themeMedia=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)'):null
+systemTheme.checked=storedFollowTheme()
+function applySystemTheme(){if(systemTheme.checked&&themeMedia)theme(themeMedia.matches)}
+theme(systemTheme.checked&&themeMedia?themeMedia.matches:storedTheme())
+if(themeMedia?.addEventListener)themeMedia.addEventListener('change',applySystemTheme)
+else if(themeMedia?.addListener)themeMedia.addListener(applySystemTheme)
+systemTheme.addEventListener('change',()=>{
+ storeTheme('mypet-follow-system',systemTheme.checked)
+ if(systemTheme.checked)applySystemTheme()
+ else storeTheme('mypet-dark',document.body.classList.contains('night'))
+})
 $('#theme-toggle').addEventListener('change',()=>{
  const dark=!$('#theme-toggle').checked
+ systemTheme.checked=false
+ storeTheme('mypet-follow-system',false)
  theme(dark)
- try{localStorage.setItem('mypet-dark',dark?'1':'0')}catch{}
+ storeTheme('mypet-dark',dark)
 })
 const names=['Acasă','Carnet','Adaugă','Istoric','Setări']
 names.forEach((s,i)=>{
@@ -220,4 +234,5 @@ function paint(){
 window.petPage={remove:(uid,id)=>storage(uid+'/' +id,null).catch(()=>{}),paint,photo,storePhoto,get warning(){return warning},plot(i){period=i;plot($('#weightPlot'))},current:()=>page,restore(i){page=[0,1,2,3,5].includes(i)?i:0},reset(){page=0;photoKey='';picker.close();sequence++;init(null)}}
 paint()
 })()
+
 

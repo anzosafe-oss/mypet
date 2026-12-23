@@ -7,15 +7,24 @@ test('selection follows all five tabs, category details, and settings',()=>{
  for(let i=0;i<6;i++){c.page=i;c.highlight();let a=i===5?1:i;assert.equal(style['--nav-active-index'],String(a));assert.deepEqual(buttons.map(b=>b['aria-pressed']),buttons.map((_,j)=>String(j===a)))}
  settings.hidden=false;c.highlight();assert.equal(style['--nav-active-index'],'4');settings.hidden=true;c.highlight();assert.equal(style['--nav-active-index'],'1');
 });
-test('existing theme preference, toggle in both directions and unavailable storage',()=>{
- let stored='1',night=false;const toggle={addEventListener(n,f){this.change=f}},mode={},root={dataset:{}};
- const c={$:s=>s==='#theme-toggle'?toggle:mode,document:{body:{classList:{toggle(k,v){night=v}}},documentElement:root},localStorage:{getItem:k=>stored,setItem:(k,v)=>stored=v}};
+test('manual theme, follow system, system updates and unavailable storage',()=>{
+ let stored=new Map([['mypet-dark','1']]),night=false;const toggle={addEventListener(n,f){this.change=f}},system={addEventListener(n,f){this.change=f}},mode={},root={dataset:{}},media={matches:false,addEventListener(n,f){this.change=f}};
+ const c={$:s=>s==='#theme-toggle'?toggle:s==='#theme-system'?system:mode,document:{body:{classList:{toggle(k,v){night=v},contains(){return night}}},documentElement:root},matchMedia:()=>media,localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)}};
  vm.createContext(c);vm.runInContext(ui.slice(ui.indexOf('function theme(dark){'),ui.indexOf('const names=')),c);
  assert.equal(root.dataset.theme,'dark');assert.equal(night,true);assert.equal(toggle.checked,false);assert.equal(mode.textContent,'Dark');
- toggle.checked=true;toggle.change();assert.equal(root.dataset.theme,'light');assert.equal(stored,'0');assert.equal(mode.textContent,'Light');
- toggle.checked=false;toggle.change();assert.equal(stored,'1');
+ toggle.checked=true;toggle.change();assert.equal(root.dataset.theme,'light');assert.equal(stored.get('mypet-dark'),'0');assert.equal(mode.textContent,'Light');
+ system.checked=true;system.change();assert.equal(stored.get('mypet-follow-system'),'1');assert.equal(root.dataset.theme,'light');
+ media.matches=true;media.change();assert.equal(root.dataset.theme,'dark');
+ system.checked=false;system.change();assert.equal(stored.get('mypet-dark'),'1');assert.equal(stored.get('mypet-follow-system'),'0');
+ media.matches=false;media.change();assert.equal(root.dataset.theme,'dark');
+ system.checked=true;system.change();toggle.checked=false;toggle.change();assert.equal(system.checked,false);assert.equal(stored.get('mypet-follow-system'),'0');
  c.localStorage.getItem=()=>{throw Error('blocked')};assert.equal(c.storedTheme(),false);
  c.localStorage.setItem=()=>{throw Error('blocked')};toggle.checked=true;assert.doesNotThrow(()=>toggle.change());assert.equal(root.dataset.theme,'light');
+});
+test('system theme text stays on one row with a fixed-width checkbox',()=>{
+ assert.match(html,/<label class="setting-row system-theme-row">\s*<span>Urmează tema sistemului<\/span>\s*<input id="theme-system" type="checkbox">/);
+ assert.match(css,/system-theme-row span\{white-space:nowrap/);
+ assert.match(css,/#theme-system\{[^}]*width:20px;[^}]*flex:0 0 20px/);
 });
 test('approved controls, fixed round bar, synchronized release',()=>{
  const template=html.match(/<template id="themeSwitchTemplate">([\s\S]*?)<\/template>/)[1];
@@ -33,3 +42,4 @@ test('satin navigation uses a single translucent color for each theme and its se
  assert.equal((css.match(/--nav-selection:rgba\(/g)||[]).length,2);
  assert.match(css,/backdrop-filter:blur\(28px\) saturate\(135%\)/);
 });
+

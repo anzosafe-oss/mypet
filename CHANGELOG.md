@@ -1,3 +1,7 @@
+## v2.2.2
+
+- „Urmează tema sistemului” încadrat pe un singur rând în Setări; remediat controlul de urmărire a temei sistemului, păstrând opțiunea Light/Dark manuală.
+
 ## v2.2.1
 
 - Bara de navigare satinată, cu nuanțe uniforme în Light și Dark, inspirată de Japan. Eliminat gradientul din bară și indicatorul activ; păstrate animația și geometria rotunjită.
@@ -46,4 +50,5 @@
 - Footer: MyPet v1.0.0.
 
 Înscrierea conturilor noi este dezactivată în configurația Supabase existentă. Conturile trebuie create de administrator până la activarea unui flux de înregistrare.
+
 
