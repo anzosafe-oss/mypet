@@ -1,3 +1,7 @@
+## v2.2.1
+
+- Bara de navigare satinată, cu nuanțe uniforme în Light și Dark, inspirată de Japan. Eliminat gradientul din bară și indicatorul activ; păstrate animația și geometria rotunjită.
+
 ## v2.2.0
 
 - Navigare glassy cu cinci taburi rotunjite, indicator animat și contrast adaptat temei.

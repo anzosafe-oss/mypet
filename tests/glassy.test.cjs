@@ -26,3 +26,10 @@ test('approved controls, fixed round bar, synchronized release',()=>{
  assert.match(html,new RegExp('content="'+v+'"'));assert.ok(fs.readFileSync(__dirname+'/../sw.js','utf8').includes('enzo-shell-v'+v));
  assert.ok(!html.includes('Date demonstrative'));
 });
+
+test('satin navigation uses a single translucent color for each theme and its selection',()=>{
+ assert.doesNotMatch(css,/--nav-(?:glass|selection):\s*linear-gradient/);
+ assert.equal((css.match(/--nav-glass:rgba\(/g)||[]).length,2);
+ assert.equal((css.match(/--nav-selection:rgba\(/g)||[]).length,2);
+ assert.match(css,/backdrop-filter:blur\(28px\) saturate\(135%\)/);
+});
